@@ -1,0 +1,56 @@
+name: Build KOHAKU firmware
+on:
+  workflow_dispatch:
+  push:
+    branches: [MrChromebox-2609]
+    paths:
+      - 'src/**'
+      - 'configs/cml/config.kohaku.uefi'
+      - 'build-uefi.sh'
+      - '.github/workflows/kohaku-build.yml'
+      - '.gitmodules'
+permissions:
+  contents: read
+concurrency:
+  group: kohaku-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bison build-essential curl flex git gnat imagemagick libncurses-dev m4 nasm python-is-python3 uuid-dev zlib1g-dev libssl-dev pkg-config libcmocka-dev libnss3-dev texinfo libelf-dev python3-pyelftools python3-venv acpica-tools wget xz-utils
+      - name: Fetch pinned submodules
+        run: git submodule update --init --checkout --recursive
+      - name: Build coreboot toolchain
+        run: make crossgcc-i386 CPUS=$(nproc)
+      - name: Build only KOHAKU UEFI
+        run: ./build-uefi.sh kohaku
+      - name: Validate and package experimental ROM
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -qx 'CONFIG_BOARD_GOOGLE_KOHAKU=y' .config
+          mkdir -p artifacts
+          shopt -s nullglob
+          roms=(../roms/coreboot_edk2-kohaku-mrchromebox_*.rom)
+          [[ ${#roms[@]} -eq 1 ]]
+          cmp "${roms[0]}" build/coreboot.rom
+          test -s build/coreboot.rom
+          cp "${roms[0]}" artifacts/KOHAKU-experimental.rom
+          git rev-parse HEAD > artifacts/SOURCE-COMMIT.txt
+          cp .config artifacts/build.config
+          (cd artifacts && sha256sum KOHAKU-experimental.rom > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KOHAKU-experimental-${{ github.sha }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
