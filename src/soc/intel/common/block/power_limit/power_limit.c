@@ -153,7 +153,7 @@ void set_power_limits(u8 power_limit_1_time,
 	limit.lo = 0;
 	unsigned int tdp_pl1_override = get_uint_option("tdp_pl1_override", conf->tdp_pl1_override);
 	if (CONFIG(BOARD_GOOGLE_KOHAKU) &&
-	    (tdp_pl1_override < 5 || tdp_pl1_override > 15))
+	    (tdp_pl1_override < 5 || tdp_pl1_override > 25))
 		tdp_pl1_override = conf->tdp_pl1_override;
 	tdp_pl1 = tdp_pl1_override ? (tdp_pl1_override * power_unit) : tdp;
 	/* Validate against hardware limits */
