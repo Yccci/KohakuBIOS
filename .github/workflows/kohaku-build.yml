@@ -54,3 +54,60 @@ jobs:
           path: artifacts/
           if-no-files-found: error
           retention-days: 14
+
+  release:
+    name: Publish experimental GitHub Release
+    needs: build
+    if: github.repository == 'Yccci/KohakuBIOS' && github.ref == 'refs/heads/MrChromebox-2609'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: KOHAKU-experimental-${{ github.sha }}
+          path: artifacts
+      - name: Verify release payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd artifacts
+          test -s KOHAKU-experimental.rom
+          sha256sum --check SHA256SUMS
+          test "$(cat SOURCE-COMMIT.txt)" = "$GITHUB_SHA"
+          grep -qx 'CONFIG_BOARD_GOOGLE_KOHAKU=y' build.config
+      - name: Create pre-release with verified assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          short_sha="${GITHUB_SHA:0:12}"
+          tag="kohaku-exp-${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}-${short_sha}"
+          cat > release-notes.md <<EOF
+          Experimental UEFI firmware for Samsung Galaxy Chromebook XE930QCA (KOHAKU) only.
+
+          **Not hardware validated. Do not flash without a full SPI backup and a tested recovery method.**
+          Compilation and artifact checks passed; this does not establish boot or hardware compatibility.
+
+          - PL1: 5–25 W (default 12 W)
+          - PL2: 10–51 W (default 51 W)
+          - Tau: Auto, 4, 8, 16 or 28 seconds
+          - Internal WLAN and Bluetooth switches
+          - Upstream thermal protection retained by design
+
+          Source commit: $GITHUB_SHA
+          Build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+
+          Verify the downloaded ROM with \`sha256sum -c SHA256SUMS\` before use.
+          EOF
+          gh release create "$tag" \
+            artifacts/KOHAKU-experimental.rom \
+            artifacts/SHA256SUMS \
+            artifacts/SOURCE-COMMIT.txt \
+            artifacts/build.config \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "KohakuBIOS Experimental ${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT} (${short_sha})" \
+            --notes-file release-notes.md \
+            --prerelease --latest=false
