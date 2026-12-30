@@ -8,13 +8,13 @@ In the UEFI setup, use the CFR forms **KOHAKU Power** and **KOHAKU Devices**.
 
 | Option | Default | Choices |
 | --- | --- | --- |
-| PL1 | 12 W | 5–15 W |
+| PL1 | 12 W | 5–25 W |
 | PL2 | 51 W | 10–51 W |
 | PL1 Tau | Auto (upstream request 28 s) | Auto, 4, 8, 16, 28 s |
 | Internal WLAN | Enabled | Enabled / Disabled |
 | Internal Bluetooth | Enabled | Enabled / Disabled (requires WLAN enabled) |
 
-Settings take effect after saving and rebooting. Restore these options to their defaults to recover upstream behavior. A full power cycle may be needed to validate CNVi enumeration. No change to EC firmware or thermal protection is intended. Hardware/OS/EC limits may override power settings. Tau is an averaging constant, not a fixed PL2 duration. Wireless disable is not guaranteed to physically remove power.
+Settings take effect after saving and rebooting. Restore these options to their defaults to recover upstream behavior. A full power cycle may be needed to validate CNVi enumeration. No change to EC firmware or thermal protection is intended. PL1 above 15 W is experimental and requires adequate cooling; 25 W is not a validated sustained operating point. Hardware/OS/EC limits may override power settings. Tau is an averaging constant, not a fixed PL2 duration. Wireless disable is not guaranteed to physically remove power.
 
 ## Build
 
