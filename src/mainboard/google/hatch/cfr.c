@@ -47,10 +47,10 @@ static struct sm_obj_form system = {
 static const struct sm_object kohaku_pl1 = SM_DECLARE_NUMBER({
 	.opt_name = "tdp_pl1_override",
 	.ui_name = "PL1 (Watts)",
-	.ui_helptext = "Sustained package power. Higher values increase heat; hardware limits apply.",
+	.ui_helptext = "Sustained package power. Above 15 W requires caution and adequate cooling; hardware limits apply.",
 	.default_value = 12,
 	.min = 5,
-	.max = 15,
+	.max = 25,
 	.step = 1,
 });
 
