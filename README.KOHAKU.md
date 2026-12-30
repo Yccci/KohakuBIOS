@@ -26,7 +26,7 @@ make crossgcc-i386 CPUS=$(nproc)
 ./build-uefi.sh kohaku
 ```
 
-The workflow uploads an experimental artifact and SHA-256 checksum, not an automatically published release. Never flash a ROM for another board. Back up the original full SPI ROM and EFI data, and prepare a recovery method before any flash. Refer to [manual flashing](https://docs.mrchromebox.tech/docs/firmware/manual-flashing.html) and [unbricking](https://docs.mrchromebox.tech/docs/support/unbricking/) in upstream documentation.
+On successful builds from `MrChromebox-2609`, the workflow uploads an Actions artifact and automatically publishes an experimental GitHub pre-release at https://github.com/Yccci/KohakuBIOS/releases. Each release has a unique run/attempt/commit tag and includes the raw ROM, SHA256SUMS, SOURCE-COMMIT.txt and build.config. Pre-releases are not marked as stable or Latest. Verify the checksum with `sha256sum -c SHA256SUMS` before use. Never flash a ROM for another board. Back up the original full SPI ROM and EFI data, and prepare a recovery method before any flash. Refer to [manual flashing](https://docs.mrchromebox.tech/docs/firmware/manual-flashing.html) and [unbricking](https://docs.mrchromebox.tech/docs/support/unbricking/) in upstream documentation.
 
 ## Validation checklist
 
