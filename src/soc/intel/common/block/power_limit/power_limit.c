@@ -128,14 +128,33 @@ void set_power_limits(u8 power_limit_1_time,
 
 	printk(BIOS_INFO, "CPU TDP = %u Watts\n", tdp / power_unit);
 
-	if (power_limit_time_msr_to_sec[max_time] > power_limit_1_time)
+	/* Preserve the upstream automatic time selection by default. */
+	if (max_time < ARRAY_SIZE(power_limit_time_msr_to_sec) &&
+	    power_limit_time_msr_to_sec[max_time] > power_limit_1_time)
 		power_limit_1_time = power_limit_time_msr_to_sec[max_time];
 
+	if (CONFIG(BOARD_GOOGLE_KOHAKU)) {
+		unsigned int tau = get_uint_option("kohaku_pl1_tau", 0);
+		unsigned int sku_time = max_time < ARRAY_SIZE(power_limit_time_msr_to_sec) ?
+			power_limit_time_msr_to_sec[max_time] : 0;
+
+		/* Only accept the explicitly supported time encodings. */
+		if (tau == 4 || tau == 8 || tau == 16 || tau == 28) {
+			if (sku_time && tau > sku_time)
+				tau = sku_time;
+			power_limit_1_time = tau;
+		}
+		printk(BIOS_INFO, "KOHAKU PL1 time window: %u seconds\n",
+		       power_limit_1_time);
+	}
 	power_limit_1_val = power_limit_time_sec_to_msr[power_limit_1_time];
 
 	/* Set long term power limit to TDP */
 	limit.lo = 0;
-	const unsigned int tdp_pl1_override = get_uint_option("tdp_pl1_override", conf->tdp_pl1_override);
+	unsigned int tdp_pl1_override = get_uint_option("tdp_pl1_override", conf->tdp_pl1_override);
+	if (CONFIG(BOARD_GOOGLE_KOHAKU) &&
+	    (tdp_pl1_override < 5 || tdp_pl1_override > 15))
+		tdp_pl1_override = conf->tdp_pl1_override;
 	tdp_pl1 = tdp_pl1_override ? (tdp_pl1_override * power_unit) : tdp;
 	/* Validate against hardware limits */
 	if (min_power > 0 && tdp_pl1 < min_power) {
@@ -160,7 +179,10 @@ void set_power_limits(u8 power_limit_1_time,
 
 	/* Set short term power limit to 1.25 * TDP if no config given */
 	limit.hi = 0;
-	const unsigned int tdp_pl2_override = get_uint_option("tdp_pl2_override", conf->tdp_pl2_override);
+	unsigned int tdp_pl2_override = get_uint_option("tdp_pl2_override", conf->tdp_pl2_override);
+	if (CONFIG(BOARD_GOOGLE_KOHAKU) &&
+	    (tdp_pl2_override < 10 || tdp_pl2_override > 51))
+		tdp_pl2_override = conf->tdp_pl2_override;
 	tdp_pl2 = tdp_pl2_override ? (tdp_pl2_override * power_unit) : ((tdp * 125) / 100);
 	/* Ensure PL2 isn't less than PL1 */
 	if (tdp_pl2 < tdp_pl1)
